@@ -17,6 +17,8 @@
 """
 import argparse
 import glob
+import html
+import re
 import json
 import os
 import shutil
@@ -33,6 +35,27 @@ CODE_DIR = Path(__file__).resolve().parent
 TARGETS = json.loads((CODE_DIR / "targets.json").read_text())
 COLABFOLD = os.environ.get("COLABFOLD_BATCH", "colabfold_batch")
 LAB_PYTHON = os.environ.get("LAB_PYTHON", sys.executable)
+
+# Run names can come from a user's own file names, and the results pages are served
+# on a public port, so everything interpolated into HTML or JS is escaped.
+_UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def safe_name(s):
+    """A run name that is safe as a folder name, a URL path and page text."""
+    out = _UNSAFE.sub("-", str(s)).strip("-.")
+    return (out or "run")[:64]
+
+
+def esc(s):
+    """Escape for an HTML text node or a quoted attribute."""
+    return html.escape(str(s), quote=True)
+
+
+def js(s):
+    """Escape for a JavaScript string literal."""
+    return json.dumps(str(s))
+
 
 GREEN, CYAN, YELLOW, RED, BOLD, DIM, RESET = (
     "\033[32m", "\033[36m", "\033[33m", "\033[31m", "\033[1m", "\033[2m", "\033[0m")
@@ -208,7 +231,7 @@ def cmd_fold(a):
         say(f"{t['title']}  {DIM}— {t['why']}{RESET}")
         do_fold(src, target_chains(src), {"target": src, "title": t["title"]}, a.full)
     elif Path(src).exists():
-        name = a.name or Path(src).stem
+        name = safe_name(a.name or Path(src).stem)
         do_fold(name, [(s, 1) for s in read_fasta(src)], {"title": name}, a.full)
     else:
         die(f"'{src}' is not a starter target or a FASTA file. See: lab targets")
@@ -802,13 +825,14 @@ def cmd_movie(a):
             mut = str(resi)
         colour = "#dc2626" if meta.get("mutation") else "#2563eb"
         label = meta.get("title", name) + (f"  ({meta['mutation']})" if meta.get("mutation") else "  (normal)")
-        panes.append(f'<div class="pane"><h2>{label}</h2><div class="box" id="v{i}"></div></div>')
-        loads.append(f"load('v{i}','{name}/movie.pdb','{colour}',{mut or 'null'});")
+        panes.append(f'<div class="pane"><h2>{esc(label)}</h2>'
+                     f'<div class="box" id="v{i}"></div></div>')
+        loads.append(f"load('v{i}',{js(name + '/movie.pdb')},{js(colour)},{mut or 'null'});")
 
     # the page lives one level above the runs so it can show two of them
-    page = RUNS / f"movie-{'-vs-'.join(names)}.html"
-    title = "How it moves: " + " vs ".join(names)
-    sub = f"{a.frames} frames of a real simulation, on repeat"
+    page = RUNS / f"movie-{safe_name('-vs-'.join(names))}.html"
+    title = esc("How it moves: " + " vs ".join(names))
+    sub = esc(f"{a.frames} frames of a real simulation, on repeat")
     page.write_text(MOVIE_PAGE.format(title=title, subtitle=sub,
                                       lib="../assets/3Dmol-min.js", home="../index.html",
                                       panes="".join(panes), loads="\n".join(loads)))
@@ -867,8 +891,9 @@ def write_viewer(name):
         resi = int(mut[1:-1]) - meta["chains"][0]["number_from"] + 1
         ref += MUT_JS % {"resi": resi, "label": mut}
         extra = f'<span style="background:#ef4444;color:#fff">{mut}</span>'
-    (d / "view.html").write_text(VIEWER.format(title=meta.get("title", name), subtitle=sub,
-                                               model=model, ref=ref, extra=extra))
+    (d / "view.html").write_text(VIEWER.format(title=esc(meta.get("title", name)),
+                                               subtitle=esc(sub), model=esc(model),
+                                               ref=ref, extra=extra))
 
 
 DOCK_PAGE = """<!doctype html><html><head><meta charset="utf-8">
@@ -909,13 +934,14 @@ def write_docking_page(name):
     rows = []
     for i, r in enumerate(dock["results"], 1):
         cls = ' class="top"' if i <= 3 else ""
-        rows.append(f'<tr{cls}><td class="n">{i}</td><td>{r["name"]}</td>'
+        rows.append(f'<tr{cls}><td class="n">{i}</td><td>{esc(r["name"])}</td>'
                     f'<td class="n">{r["cnn_affinity"]:.2f}</td>'
                     f'<td class="n">{r["affinity"]:.1f}</td></tr>')
     rec = "protein.pdb" if (d / "protein.pdb").exists() else "model.pdb"
     (d / "docking.html").write_text(DOCK_PAGE.format(
-        title=meta.get("title", name), count=len(dock["results"]), site=dock["site"],
-        rows="".join(rows), receptor=rec, docked=f"docked-{dock['library']}.sdf"))
+        title=esc(meta.get("title", name)), count=len(dock["results"]),
+        site=esc(dock["site"]), rows="".join(rows), receptor=esc(rec),
+        docked=esc(f"docked-{safe_name(dock['library'])}.sdf")))
 
 
 def build_web():
@@ -939,9 +965,11 @@ def build_web():
         if m.get("docking"):
             best = m["docking"]["results"][0]["name"]
             bits.append(f"docking: {best} wins")
-        imgs = "".join(f'<img src="runs/{d.name}/{Path(x).name}">' for x in sorted(glob.glob(str(d / "analysis-*.png"))))
-        cards.append(f'<a class="c" href="runs/{d.name}/view.html"><h2>{m.get("title", d.name)}</h2>'
-                     f'<p>{" · ".join(bits)}</p>{imgs}</a>')
+        imgs = "".join(f'<img src="runs/{esc(d.name)}/{esc(Path(x).name)}" alt="">'
+                       for x in sorted(glob.glob(str(d / "analysis-*.png"))))
+        cards.append(f'<a class="c" href="runs/{esc(d.name)}/view.html">'
+                     f'<h2>{esc(m.get("title", d.name))}</h2>'
+                     f'<p>{esc(" · ".join(bits))}</p>{imgs}</a>')
     html = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="cache-control" content="no-cache">
 <title>Protein Lab</title><meta http-equiv="refresh" content="30">
@@ -1047,10 +1075,10 @@ def cmd_report(a):
         mut = str(int(main["mutation"][1:-1]) - main["chains"][0]["number_from"] + 1)
     note = (f"The changed spot is marked in red. Grey is {main['reference']}."
             if ref else "Coloured by how confident the prediction is.")
-    sections.append(f'<h2>The structure</h2><p>{note}</p>'
+    sections.append(f'<h2>The structure</h2><p>{esc(note)}</p>'
                     f'<div class="card"><div class="viewer" id="s0"></div></div>')
-    calls.append(f"view('s0','runs/{names[0]}/{model}',"
-                 f"{repr('runs/' + names[0] + '/' + ref) if ref else 'null'},{mut or 'null'});")
+    calls.append(f"view('s0',{js(f'runs/{names[0]}/{model}')},"
+                 f"{js('runs/' + names[0] + '/' + ref) if ref else 'null'},{mut or 'null'});")
 
     # movement
     charts = sorted(glob.glob(str(d0 / "analysis-*.png")))
@@ -1059,10 +1087,11 @@ def cmd_report(a):
                         '<p>Both versions were simulated in water at body temperature. '
                         'The top chart shows how far each one drifts from its starting shape. '
                         'The bottom chart shows which parts wobble most.</p>'
-                        f'<div class="card"><img src="runs/{names[0]}/{Path(charts[-1]).name}" '
-                        'alt="simulation charts"></div>')
+                        f'<div class="card"><img src="runs/{esc(names[0])}/'
+                        f'{esc(Path(charts[-1]).name)}" alt="simulation charts"></div>')
     if main.get("movie"):
-        sections.append(f'<p><a href="runs/{main["movie"]}">Watch them move side by side &rarr;</a></p>')
+        sections.append(f'<p><a href="runs/{esc(main["movie"])}">'
+                        f'Watch them move side by side &rarr;</a></p>')
 
     # docking
     for n in names:
@@ -1072,20 +1101,21 @@ def cmd_report(a):
         rows = []
         for i, r in enumerate(m["docking"]["results"][:12], 1):
             cls = ' class="top"' if i <= 3 else ""
-            rows.append(f'<tr{cls}><td class="n">{i}</td><td>{r["name"]}</td>'
+            rows.append(f'<tr{cls}><td class="n">{i}</td><td>{esc(r["name"])}</td>'
                         f'<td class="n">{r["cnn_affinity"]:.2f}</td>'
                         f'<td class="n">{r["affinity"]:.1f}</td></tr>')
         sections.append(
             f'<h2>Which molecules fit</h2>'
-            f'<p>{len(m["docking"]["results"])} molecules were docked into {m["docking"]["site"]} '
-            f'on the GPU. A higher score means a better fit.</p>'
+            f'<p>{len(m["docking"]["results"])} molecules were docked into '
+            f'{esc(m["docking"]["site"])} on the GPU. A higher score means a better fit.</p>'
             f'<div class="card"><table><tr><th>#</th><th>molecule</th><th>score</th>'
             f'<th>energy</th></tr>{"".join(rows)}</table></div>'
-            f'<p><a href="runs/{n}/docking.html">See the best fit inside the pocket &rarr;</a></p>')
+            f'<p><a href="runs/{esc(n)}/docking.html">'
+            f'See the best fit inside the pocket &rarr;</a></p>')
         break
 
-    out = LAB_HOME / f"report-{names[0]}.html"
-    out.write_text(REPORT.format(title=title, lede=lede,
+    out = LAB_HOME / f"report-{safe_name(names[0])}.html"
+    out.write_text(REPORT.format(title=esc(title), lede=esc(lede),
                                  stats=f'<div class="stats">{"".join(stats)}</div>' if stats else "",
                                  sections="".join(sections), calls="\n".join(calls)))
     base = (LAB_HOME / "url.txt").read_text().strip() if (LAB_HOME / "url.txt").exists() else ""
