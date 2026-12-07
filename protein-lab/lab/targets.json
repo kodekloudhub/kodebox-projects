@@ -1,0 +1,119 @@
+{
+  "insulin": {
+    "title": "Human insulin",
+    "why": "Small and fast. Two chains held together by sulfur bridges.",
+    "chains": [
+      {
+        "uniprot": "P01308",
+        "start": 90,
+        "end": 110,
+        "number_from": 1,
+        "label": "A chain"
+      },
+      {
+        "uniprot": "P01308",
+        "start": 25,
+        "end": 54,
+        "number_from": 1,
+        "label": "B chain"
+      }
+    ],
+    "pdb": "3I40",
+    "pdb_chains": [
+      "A",
+      "B"
+    ]
+  },
+  "gfp": {
+    "title": "Green fluorescent protein (GFP)",
+    "why": "The jellyfish protein that glows green. A neat barrel shape.",
+    "chains": [
+      {
+        "uniprot": "P42212",
+        "start": 1,
+        "end": 238,
+        "number_from": 1
+      }
+    ],
+    "pdb": "1GFL",
+    "pdb_chains": [
+      "A"
+    ]
+  },
+  "hbb": {
+    "title": "Haemoglobin beta chain",
+    "why": "Carries oxygen in red blood cells. E6V causes sickle cell disease.",
+    "chains": [
+      {
+        "uniprot": "P68871",
+        "start": 2,
+        "end": 147,
+        "number_from": 1
+      }
+    ],
+    "pdb": "2HHB",
+    "pdb_chains": [
+      "B"
+    ],
+    "mutations": {
+      "E6V": "Sickle cell disease: a sticky patch makes haemoglobin clump into fibres."
+    }
+  },
+  "p53": {
+    "title": "p53 tumour suppressor (DNA-binding core)",
+    "why": "The 'guardian of the genome'. Mutated in about half of all cancers.",
+    "chains": [
+      {
+        "uniprot": "P04637",
+        "start": 94,
+        "end": 292,
+        "number_from": 94
+      }
+    ],
+    "pdb": "2OCJ",
+    "pdb_chains": [
+      "A"
+    ],
+    "mutations": {
+      "R175H": "The most common p53 cancer mutation. It loosens the core so it can't hold its shape or bind DNA."
+    }
+  },
+  "kras": {
+    "title": "KRAS (G domain)",
+    "why": "A cell growth switch. G12C keeps it stuck 'on' in many lung cancers.",
+    "chains": [
+      {
+        "uniprot": "P01116",
+        "start": 1,
+        "end": 169,
+        "number_from": 1
+      }
+    ],
+    "pdb": "4OBE",
+    "pdb_chains": [
+      "A"
+    ],
+    "mutations": {
+      "G12C": "Lung cancer driver. The approved drug sotorasib binds right next to this cysteine."
+    }
+  },
+  "spike-rbd": {
+    "title": "SARS-CoV-2 spike receptor-binding domain",
+    "why": "The part of the virus that grips human cells.",
+    "chains": [
+      {
+        "uniprot": "P0DTC2",
+        "start": 319,
+        "end": 541,
+        "number_from": 319
+      }
+    ],
+    "pdb": "6M0J",
+    "pdb_chains": [
+      "E"
+    ],
+    "mutations": {
+      "N501Y": "Seen in the Alpha, Beta and Omicron variants. Helps the virus grip tighter."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "_note": "Drug names only. SMILES are fetched from PubChem the first time and cached in ~/lab/cache/smiles.json, so nothing large ships with the lab.",
+  "approved-drugs": [
+    "sotorasib", "adagrasib", "imatinib", "gefitinib", "erlotinib", "osimertinib",
+    "sorafenib", "sunitinib", "dasatinib", "nilotinib", "vemurafenib", "dabrafenib",
+    "olaparib", "palbociclib", "ibrutinib", "crizotinib", "lapatinib", "ruxolitinib",
+    "venetoclax", "abiraterone", "atorvastatin", "metformin", "omeprazole", "warfarin",
+    "ibuprofen", "aspirin", "paracetamol", "caffeine", "amoxicillin", "ciprofloxacin"
+  ],
+  "kinase-inhibitors": [
+    "imatinib", "gefitinib", "erlotinib", "osimertinib", "sorafenib", "sunitinib",
+    "dasatinib", "nilotinib", "vemurafenib", "dabrafenib", "palbociclib", "ibrutinib",
+    "crizotinib", "lapatinib", "ruxolitinib", "bosutinib", "ponatinib", "afatinib"
+  ],
+  "everyday": [
+    "aspirin", "ibuprofen", "paracetamol", "caffeine", "nicotine", "metformin",
+    "omeprazole", "loratadine", "cetirizine", "amoxicillin"
+  ]
+}
